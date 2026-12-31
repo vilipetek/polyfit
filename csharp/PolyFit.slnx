@@ -1,5 +1,5 @@
 <Solution>
   <Project Path="Demo/Demo.csproj" />
+  <Project Path="PolyFit.Tests/PolyFit.Tests.csproj" />
   <Project Path="PolyFit/PolyFit.csproj" />
-  <Project Path="Tests/Tests.csproj" />
 </Solution>

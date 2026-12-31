@@ -32,7 +32,11 @@
             "name": "C# tests",
             "type": "coreclr",
             "request": "launch",
-            "program": "${workspaceFolder}/csharp/Tests/bin/Debug/net10.0/Tests.dll",
+            "program": "${workspaceFolder}/csharp/PolyFit.Tests/bin/Debug/net10.0/PolyFit.Tests.dll",
+            "args": [
+                "--output",
+                "Detailed"
+            ],
             "cwd": "${workspaceFolder}/csharp",
             "console": "integratedTerminal",
             "preLaunchTask": "build C#"

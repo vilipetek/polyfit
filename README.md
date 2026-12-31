@@ -69,6 +69,9 @@ You need `g++` and `gdb` for the C++ version and the .NET 10 SDK for the C#
 version. Each version works without the other. The VS Code setup for C++ is made
 for Linux.
 
+Only the C# tests use a package: [xUnit](https://xunit.net), which is downloaded
+the first time you build them.
+
 ### In VS Code
 
 1. Choose **File > Open Folder** and open the `polyfit` folder itself, not `cpp`
@@ -83,7 +86,7 @@ for Linux.
    | C++ demo | Prints the errors of the QR method and draws `fit.svg` |
    | C++ tests | Runs the 12 checks of the C++ version |
    | C# demo | Prints the errors of the LU method |
-   | C# tests | Runs the 15 checks of the C# version |
+   | C# tests | Runs the 18 tests of the C# version |
 
 5. Press **F5**. VS Code builds the program and starts it in the debugger. The
    output appears in the **Terminal** panel.
@@ -121,7 +124,7 @@ C#:
 ```bash
 cd csharp
 dotnet run --project Demo
-dotnet run --project Tests
+dotnet test
 ```
 
 ## What you should see
@@ -190,7 +193,8 @@ better the fit.
 The smallest errors are rounding errors, so they can be slightly different on
 your computer.
 
-The tests print one line per check. This is the C++ version:
+The C++ tests print one line per check. A check that does not pass is marked
+`FAILED`:
 
 ```
   ok      degree 3 has 4 coefficients
@@ -209,8 +213,20 @@ The tests print one line per check. This is the C++ version:
 12 of 12 checks passed
 ```
 
-The C# tests look the same and also check the LU decomposition itself. A check
-that does not pass is marked `FAILED`.
+The C# tests also check the LU decomposition itself. `dotnet test` ends with
+this summary, in which only the duration changes:
+
+```
+Test run summary: Passed!
+  total: 18
+  failed: 0
+  succeeded: 18
+  skipped: 0
+  duration: 713ms
+```
+
+To see the name of every test, use `dotnet test --output Detailed`. This is also
+what you get in VS Code.
 
 ## Use it in your own project
 

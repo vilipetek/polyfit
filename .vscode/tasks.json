@@ -67,7 +67,7 @@
         {
             "label": "run C# tests",
             "type": "shell",
-            "command": "dotnet run --project Tests",
+            "command": "dotnet test --output Detailed",
             "options": {
                 "cwd": "${workspaceFolder}/csharp"
             },
