@@ -1,0 +1,78 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "build C++ demo",
+            "type": "shell",
+            "command": "mkdir -p build && g++ -std=c++17 -g -Wall -Wextra -Isrc examples/demo.cpp -o build/demo",
+            "options": {
+                "cwd": "${workspaceFolder}/cpp"
+            },
+            "problemMatcher": "$gcc",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "run C++ demo",
+            "type": "shell",
+            "command": "./demo",
+            "options": {
+                "cwd": "${workspaceFolder}/cpp/build"
+            },
+            "problemMatcher": [],
+            "dependsOn": "build C++ demo"
+        },
+        {
+            "label": "build C++ tests",
+            "type": "shell",
+            "command": "mkdir -p build && g++ -std=c++17 -g -Wall -Wextra -Isrc tests/polyfit_test.cpp -o build/polyfit_test",
+            "options": {
+                "cwd": "${workspaceFolder}/cpp"
+            },
+            "problemMatcher": "$gcc",
+            "group": "build"
+        },
+        {
+            "label": "run C++ tests",
+            "type": "shell",
+            "command": "./polyfit_test",
+            "options": {
+                "cwd": "${workspaceFolder}/cpp/build"
+            },
+            "problemMatcher": [],
+            "dependsOn": "build C++ tests",
+            "group": "test"
+        },
+        {
+            "label": "build C#",
+            "type": "shell",
+            "command": "dotnet build",
+            "options": {
+                "cwd": "${workspaceFolder}/csharp"
+            },
+            "problemMatcher": "$msCompile",
+            "group": "build"
+        },
+        {
+            "label": "run C# demo",
+            "type": "shell",
+            "command": "dotnet run --project Demo",
+            "options": {
+                "cwd": "${workspaceFolder}/csharp"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "run C# tests",
+            "type": "shell",
+            "command": "dotnet run --project Tests",
+            "options": {
+                "cwd": "${workspaceFolder}/csharp"
+            },
+            "problemMatcher": [],
+            "group": "test"
+        }
+    ]
+}

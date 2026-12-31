@@ -1,0 +1,41 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "C++ demo",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/cpp/build/demo",
+            "cwd": "${workspaceFolder}/cpp/build",
+            "MIMode": "gdb",
+            "preLaunchTask": "build C++ demo"
+        },
+        {
+            "name": "C++ tests",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/cpp/build/polyfit_test",
+            "cwd": "${workspaceFolder}/cpp/build",
+            "MIMode": "gdb",
+            "preLaunchTask": "build C++ tests"
+        },
+        {
+            "name": "C# demo",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${workspaceFolder}/csharp/Demo/bin/Debug/net10.0/Demo.dll",
+            "cwd": "${workspaceFolder}/csharp",
+            "console": "integratedTerminal",
+            "preLaunchTask": "build C#"
+        },
+        {
+            "name": "C# tests",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${workspaceFolder}/csharp/Tests/bin/Debug/net10.0/Tests.dll",
+            "cwd": "${workspaceFolder}/csharp",
+            "console": "integratedTerminal",
+            "preLaunchTask": "build C#"
+        }
+    ]
+}

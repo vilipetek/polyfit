@@ -1,0 +1,8 @@
+# C++
+build/
+fit.svg
+!docs/fit.svg
+
+# .NET
+bin/
+obj/
