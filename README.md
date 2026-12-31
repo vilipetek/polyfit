@@ -1,7 +1,7 @@
-# polyfit
+# Polynomial fitting from scratch, in two ways
 
-Fits a polynomial to data points, like `polyfit` in MATLAB. There is a C++17
-version and a C# version, both small, written from scratch and without
+This fits a polynomial to data points, like `polyfit` in MATLAB. There is a
+C++17 version and a C# version, both small, written from scratch and without
 dependencies.
 
 ![A noisy sine wave and the polynomial fitted to it](docs/fit.svg)
@@ -26,16 +26,84 @@ double value = p.Evaluate(2.5);
 
 Unlike MATLAB, the coefficients start with the constant.
 
-## Two versions, two methods
+I originally published this on my blog, the C++ version in 2013 and the C#
+version in 2014, and just got around to moving it to GitHub. To run it, go to
+[Try it yourself](#try-it-yourself).
 
-Both find the least squares solution, but in different ways:
+The two versions solve the same problem with different methods: C++ uses QR
+decomposition and C# uses LU decomposition. Below I explain how both work and
+compare how accurate they are.
 
-- **C++** applies QR decomposition with Givens rotations directly to the data.
-- **C#** builds the normal equations and solves them with LU decomposition.
+## Fitting as a set of equations
 
-LU needs less memory, because it never stores a row per data point. QR is more
-accurate. This is the worst error when fitting one period of a sine wave,
-sampled at x = 0 to 1023:
+We have points (x, y) and want a polynomial that passes as close to them as
+possible. For degree 2 that is:
+
+```
+y = c0 + c1*x + c2*x²
+```
+
+The x values are known, so their powers are just numbers. Only the coefficients
+are unknown, and in those the equation is linear. Every point gives one
+equation, and together they form a matrix with one row per point:
+
+```
+| 1  x0  x0² |   | c0 |   | y0 |
+| 1  x1  x1² | * | c1 | = | y1 |
+| 1  x2  x2² |   | c2 |   | y2 |
+| 1  x3  x3² |            | y3 |
+```
+
+In short, `X * c = y`. There are more equations than unknowns, so normally no
+exact solution exists. We look for the `c` with the smallest sum of squared
+errors.
+
+## C#: normal equations and LU
+
+Multiplying both sides by the transpose of X gives a small square system, called
+the normal equations:
+
+```
+XᵀX * c = Xᵀy
+```
+
+For degree 2 that is a 3 by 3 matrix, no matter how many points there are, and
+its solution is exactly the least squares answer. Any method for linear
+equations will do. The C# version uses LU decomposition. It adds up XᵀX one
+point at a time and never stores X, so it needs little memory.
+
+## C++: QR directly on the data
+
+QR turns X into an upper triangle by rotating pairs of rows. Each rotation,
+called a Givens rotation, makes one element zero:
+
+```cpp
+const double length = std::hypot(a(col, col), a(row, col));
+const double c = a(col, col) / length;
+const double s = a(row, col) / length;
+```
+
+A rotation does not change lengths, so it does not change which solution is
+closest. Once only a triangle is left, the coefficients are calculated from the
+bottom row up.
+
+The rotations are applied to X itself, and to y at the same time. The matrix Q
+is never needed, so it is not stored.
+
+## Why QR is more accurate
+
+A `double` holds about 16 significant digits. With x values up to 1023, the
+powers in X already cover a large range, and in XᵀX that range is squared. The
+digits that are rounded away there are lost, whichever method solves the
+equations afterwards. QR does not need XᵀX, so it avoids this.
+
+It also means that calculating XᵀX first and then solving it with QR does not
+help.
+
+## How much it matters
+
+I fitted one period of a sine wave, sampled at x = 0 to 1023, and looked at the
+worst error:
 
 | Degree | LU (C#) | QR (C++) |
 |---:|---:|---:|
@@ -47,23 +115,58 @@ sampled at x = 0 to 1023:
 
 ![Worst error by polynomial degree for both methods](docs/accuracy.svg)
 
-Up to degree 9, both are equally good here. That changes when the x values are
-large and close together, like years. This is the worst error for a curve of
-degree 3 over the years 2000 to 2025, with values up to 44:
+Up to degree 9 both are equally good. After that, LU stays at an error of about
+1e-06, and QR continues down to 2.3e-13.
+
+I also ran two experiments that are not part of the project. The first was QR on
+XᵀX, and it got stuck at about the same point as LU. The second was the LU
+method in C++, to be sure that this is not a difference between C++ and C#. The
+errors were the same as in C#.
+
+## The same problem with years
+
+High degrees are rare in practice, so I also tried a curve of degree 3 over the
+years 2000 to 2025. The 26 points lie exactly on the curve and go up to 44, so
+the error should be close to zero:
 
 | x values | LU (C#) | QR (C++) |
 |---|---:|---:|
 | 2000 to 2025 | 4.7e-01 | 4.0e-08 |
 | 0 to 25 | 2.6e-13 | 1.1e-14 |
 
-The C# version gives no warning when this happens. Count the years from 0 and
-the problem is gone.
+With the years as they are, LU is off by almost half a unit, and there is no
+warning. The largest sum in XᵀX is about 1.7e21, and at that size two
+neighbouring `double` values are 262144 apart. The years are almost the same
+compared to their size, and the difference between them is lost in the rounding.
 
-The demos print all of these numbers, as shown in
-[What you should see](#what-you-should-see). The differences come from the
-method and not from the language.
+The fix is to count the years from the first one:
 
-## Build and run
+```csharp
+double[] sinceStart = years.Select(year => year - years[0]).ToArray();
+Polynomial p = Polynomial.Fit(sinceStart, values, 3);
+double value = p.Evaluate(2025 - years[0]);
+```
+
+Remember to subtract the same number when you evaluate the polynomial.
+
+## Which one should you use?
+
+If the degree is low and your x values start near zero, both give practically
+the same answer, and LU needs less memory. In all other cases I would use QR.
+
+With either version:
+
+- **Start with a low degree.** A high degree follows the noise instead of the
+  data.
+- **If your x values are large, subtract the first one from all of them.** This
+  applies to years, timestamps and similar numbers.
+- **If you need a high degree, scale x to a small range,** such as -1 to 1.
+- **You need more different x values than the degree.** Otherwise many
+  polynomials fit equally well, and both versions report an error.
+- **Remove missing values (NaN) and infinity first.** The input is not checked
+  for them, and they usually turn every coefficient into NaN.
+
+## Try it yourself
 
 You need `g++` and `gdb` for the C++ version and the .NET 10 SDK for the C#
 version. Each version works without the other. The VS Code setup for C++ is made
@@ -127,7 +230,7 @@ dotnet run --project Demo
 dotnet test
 ```
 
-## What you should see
+### What you should see
 
 The C++ demo prints this:
 
@@ -183,8 +286,7 @@ better the fit.
 - **Sine wave:** the values go from -1 to 1. A straight line (degree 1) misses
   the worst point by 0.95, so it is no use here. With degree 9 the error is
   only 0.000016. From degree 11 on, C# stops improving and C++ continues.
-- **Curve over 26 years:** the points lie exactly on a curve of degree 3, so the
-  error should be 0. Counted from 0, both versions get as close as rounding
+- **Curve over 26 years:** counted from 0, both versions get as close as rounding
   allows. With the years as they are, C# is off by 0.47.
 - **fit.svg:** the picture at the top of this page. Only the C++ demo draws it.
   It is in `cpp/build` if you use VS Code, and in `cpp` if you use the commands
@@ -234,24 +336,7 @@ what you get in VS Code.
 - **C#:** copy the two `.cs` files in `csharp/PolyFit`, or add a reference to
   `PolyFit.csproj`.
 
-## Good to know
-
-- You need more different x values than the degree. Otherwise many polynomials
-  fit equally well, and both versions report an error.
-- A high degree follows the noise instead of the data. Start low.
-- If your x values are years, timestamps or other large numbers, subtract the
-  first one from all of them. Do the same with every x you evaluate later.
-- If you do need a high degree, scale x to the range -1 to 1. Large x values
-  raised to high powers cause rounding errors.
-- Remove missing values (NaN) and infinity from the data first. The input is not
-  checked for them, and they usually turn every coefficient into NaN.
-
-Developed and tested on Linux with GCC 15 and .NET 10.
-
-## History
-
-The C++ version was first written in 2013 and the C# version in 2014. Both were
-updated in 2026.
+I develop and test it on Linux with GCC 15 and .NET 10.
 
 ## License
 
